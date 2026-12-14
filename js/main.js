@@ -83,9 +83,12 @@ void main(){
  float s=t*.06;
  vec2 q=vec2(fbm(p*.55+vec2(0.,s)),fbm(p*.55+vec2(5.2,1.3)-s));
  vec2 w=vec2(fbm(p*.5+1.6*q+vec2(1.7,9.2)+s*.8),fbm(p*.5+1.6*q+vec2(8.3,2.8)-s*.6));
- float f=smoothstep(.15,.85,fbm(p*.45+1.8*w+m*.12));
- // a wide ribbon of light sweeping from the top centre down to the bottom right
- float d=p.x+.62*p.y-.2+.16*sin(p.y*2.2+t*.13)+(w.x-.5)*.9;
+ float f=smoothstep(.15,.85,fbm(p*.45+1.8*w+m*.6));
+ // cursor position in the same space as p
+ vec2 c=m*vec2(r.x/r.y,1.);
+ // a wide ribbon of light sweeping from the top centre down to the bottom right; it leans toward the cursor
+ vec2 pm=p-c*.35;
+ float d=pm.x+.62*pm.y-.2+.16*sin(pm.y*2.2+t*.13)+(w.x-.5)*.9;
  float rib=exp(-d*d*4.2);
  float core=exp(-pow(d+.06,2.)*22.);
  float rib2=exp(-pow(d+.95,2.)*3.);
@@ -100,6 +103,9 @@ void main(){
  col=mix(col,lilac,core*.55*(.4+.6*f));
  col=mix(col,indigo,rib2*.35*q.y);
  col+=pink*.08*rib*smoothstep(.5,.85,q.x);
+ // soft light that follows the cursor
+ float g=exp(-dot(p-c,p-c)*5.);
+ col+=mix(violet,pink,.35)*.22*g*(.6+.4*f);
  // a deep shadow pocket drifting through, as in the reference
  float sh=smoothstep(.7,.2,length(p-vec2(-.55+.12*sin(t*.07),-.05+.1*cos(t*.05)))+(f-.5)*.4);
  col*=1.-.6*sh;
@@ -129,7 +135,7 @@ void main(){
         let mx = 0, my = 0, tx = 0, ty = 0, visible = true, raf = 0;
         const t0 = performance.now() - 20000;
         const draw = now => {
-          mx += (tx - mx) * .04; my += (ty - my) * .04;
+          mx += (tx - mx) * .06; my += (ty - my) * .06;
           gl.uniform1f(uT, (now - t0) / 1000);
           gl.uniform2f(uM, mx, my);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -174,13 +180,17 @@ void main(){
 
   /* services: section pins and shows one service at a time as you scroll */
   const featsBox = $('[data-feats]');
+  const pinMQ = matchMedia('(min-width: 901px) and (min-height: 700px)');
   if (featsBox) {
-    const pinMQ = matchMedia('(min-width: 901px) and (min-height: 700px)');
-    const dotsEl = $('.feats__dots', featsBox);
     featsBox.style.setProperty('--n', feats.length);
-    dotsEl.innerHTML = feats.map(() => '<li></li>').join('');
-    const dots = $$('li', dotsEl);
-    let cur = -1, raf = 0;
+    const tabs = $$('.svc-tabs a', featsBox); // [QL-SVC-TABS]
+    let cur = -1, tab = -1, raf = 0;
+    const setTab = i => { // [QL-SVC-TABS]
+      if (i === tab) return; tab = i;
+      tabs.forEach((t, k) => { t.classList.toggle('is-on', k === i); if (k === i) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); });
+      const t = tabs[i], bar = t && t.parentElement;
+      if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2, behavior: 'smooth' });
+    };
     const setActive = i => {
       if (i === cur) return; cur = i;
       feats.forEach((f, k) => {
@@ -188,24 +198,82 @@ void main(){
         f.classList.toggle('is-past', k < i);
         f.classList.toggle('in', k === i);
       });
-      dots.forEach((d, k) => d.classList.toggle('on', k === i));
     };
     const update = () => {
       raf = 0;
       if (!pinMQ.matches) {
         if (cur !== -1) { cur = -1; feats.forEach(f => { f.classList.add('in'); f.classList.remove('is-active', 'is-past'); }); }
+        let i = 0; feats.forEach((f, k) => { if (f.getBoundingClientRect().top < innerHeight * .45) i = k; });
+        setTab(i);
         return;
       }
       const r = featsBox.getBoundingClientRect();
       const span = r.height - innerHeight;
       const prog = Math.min(.9999, Math.max(0, -r.top / span));
-      setActive(Math.floor(prog * feats.length));
+      const i = Math.floor(prog * feats.length);
+      setActive(i); setTab(i);
     };
     const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
     addEventListener('scroll', queue, { passive: true });
     addEventListener('resize', queue);
     update();
+
+    /* jump to one service — used by the hero chips [QL-HERO-CHIPS] and the tabs [QL-SVC-TABS] */
+    const goService = i => {
+      const f = feats[i]; if (!f) return;
+      const behavior = reduce ? 'auto' : 'smooth';
+      if (pinMQ.matches) {
+        const top = featsBox.getBoundingClientRect().top + scrollY;
+        scrollTo({ top: top + (featsBox.offsetHeight - innerHeight) * (i + .5) / feats.length, behavior });
+      } else {
+        scrollTo({ top: f.getBoundingClientRect().top + scrollY - 140, behavior });
+      }
+    };
+    document.addEventListener('click', e => {
+      const a = e.target.closest('[data-go-svc]'); if (!a) return;
+      e.preventDefault(); goService(+a.dataset.goSvc);
+    });
   }
+
+  /* [QL-HERO-ROTATE] start — cycle the service word in the hero headline */
+  const rotEl = $('[data-rot]');
+  if (rotEl && !reduce) {
+    const ws = $$('.rot__w', rotEl);
+    let ri = 0;
+    rotEl.style.width = ws[0].offsetWidth + 'px';
+    const fitRot = () => { rotEl.style.width = ws[ri].offsetWidth + 'px'; };
+    addEventListener('resize', fitRot);
+    if (document.fonts) document.fonts.ready.then(fitRot);
+    setInterval(() => {
+      if (document.hidden) return;
+      const prev = ws[ri]; ri = (ri + 1) % ws.length; const next = ws[ri];
+      ws.forEach(w => w.classList.remove('is-out'));
+      prev.classList.remove('is-on'); prev.classList.add('is-out');
+      next.classList.add('is-on');
+      rotEl.style.width = next.offsetWidth + 'px';
+      setTimeout(() => prev.classList.remove('is-out'), 650);
+    }, 2400);
+  }
+  /* [QL-HERO-ROTATE] end */
+
+  /* [QL-NEED-PICKER] start — picker pre-fills the contact form */
+  const need = $('[data-need]');
+  if (need) {
+    const whatOut = $('[data-need-what]', need), forOut = $('[data-need-for]', need);
+    const sel = n => $(`input[name="${n}"]:checked`, need);
+    const sync = () => { whatOut.textContent = sel('need_what').value; forOut.textContent = sel('need_for').value; };
+    need.addEventListener('change', sync); sync();
+    $('[data-need-go]', need).addEventListener('click', () => {
+      const w = sel('need_what'), fr = sel('need_for');
+      const radios = $$('#contact-form input[name="form_service"]');
+      const r = radios[+w.dataset.svcI];
+      if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+      const msg = $('#contact-form textarea[name="form_message"]');
+      if (msg && !msg.value.trim()) { msg.value = `Hi! I need ${w.value} for my ${fr.value}. `; msg.dispatchEvent(new Event('input', { bubbles: true })); }
+      setTimeout(() => { const f = $('#contact-form input[name="first_name"]'); if (f) f.focus({ preventScroll: true }); }, 900);
+    });
+  }
+  /* [QL-NEED-PICKER] end */
 
   /* ---------------------------------------------------------
      FAQ: smooth open / close, one at a time
