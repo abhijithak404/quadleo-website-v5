@@ -172,6 +172,41 @@ void main(){
   }), { threshold: .25, rootMargin: '0px 0px -8% 0px' });
   feats.forEach(f => featIO.observe(f));
 
+  /* services: section pins and shows one service at a time as you scroll */
+  const featsBox = $('[data-feats]');
+  if (featsBox) {
+    const pinMQ = matchMedia('(min-width: 901px) and (min-height: 700px)');
+    const dotsEl = $('.feats__dots', featsBox);
+    featsBox.style.setProperty('--n', feats.length);
+    dotsEl.innerHTML = feats.map(() => '<li></li>').join('');
+    const dots = $$('li', dotsEl);
+    let cur = -1, raf = 0;
+    const setActive = i => {
+      if (i === cur) return; cur = i;
+      feats.forEach((f, k) => {
+        f.classList.toggle('is-active', k === i);
+        f.classList.toggle('is-past', k < i);
+        f.classList.toggle('in', k === i);
+      });
+      dots.forEach((d, k) => d.classList.toggle('on', k === i));
+    };
+    const update = () => {
+      raf = 0;
+      if (!pinMQ.matches) {
+        if (cur !== -1) { cur = -1; feats.forEach(f => { f.classList.add('in'); f.classList.remove('is-active', 'is-past'); }); }
+        return;
+      }
+      const r = featsBox.getBoundingClientRect();
+      const span = r.height - innerHeight;
+      const prog = Math.min(.9999, Math.max(0, -r.top / span));
+      setActive(Math.floor(prog * feats.length));
+    };
+    const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    update();
+  }
+
   /* ---------------------------------------------------------
      FAQ: smooth open / close, one at a time
      --------------------------------------------------------- */
