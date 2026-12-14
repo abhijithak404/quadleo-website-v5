@@ -1022,28 +1022,19 @@ a.ctile:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .foot__social a:hover { background: var(--ink); border-color: var(--ink); }
 
 /* =========================================================
-   LET'S TALK — the card widens to fill the screen as it
-   scrolls in, and narrows back as it scrolls away.
-   JS sets --e 0..1 on .cta; content stays on the page grid.
+   [QL-CONTACT-FULL] start — Let's talk: dark background fills the whole
+   section edge to edge; content stays on the page grid. No reveal effect.
    ========================================================= */
+.contact { padding: 0; }
 .cta {
-  --e: 0; --x0: max(var(--pad), calc((100% - var(--wrap)) / 2));
-  display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: 100vh; min-height: 100svh;
-  padding: clamp(56px, 8vw, 110px) 0; border-radius: 0; transform: none;
-  clip-path: inset(0 calc(var(--x0) * (1 - var(--e))) round calc(var(--r-xl) * (1 - var(--e))));
-  box-shadow: none;
+  display: block; margin: 0; min-height: 0; border-radius: 0; transform: none; clip-path: none; box-shadow: none;
+  padding: clamp(80px, 10vw, 140px) 0;
 }
-.cta__inner {
-  display: grid; grid-template-columns: 1fr 1.02fr; gap: clamp(32px, 5vw, 72px); align-items: start;
-  padding-left: calc(var(--pad) + clamp(28px, 5vw, 64px) * (1 - var(--e) * .35));
-  padding-right: calc(var(--pad) + clamp(28px, 5vw, 64px) * (1 - var(--e) * .35));
-}
-.cta__glow i:nth-child(1) { left: calc(var(--x0) - 160px); }
-.cta__glow i:nth-child(3) { right: calc(var(--x0) - 80px); }
-.contact { padding: 20px 0 clamp(80px, 10vw, 120px); }
-@media (max-width: 900px) {
-  .cta__inner { grid-template-columns: 1fr; }
-}
+.cta__inner { display: grid; grid-template-columns: 1fr 1.02fr; gap: clamp(32px, 5vw, 72px); align-items: center; }
+.cta__glow i:nth-child(1) { left: -160px; }
+.cta__glow i:nth-child(3) { right: -80px; }
+@media (max-width: 900px) { .cta__inner { grid-template-columns: 1fr; } }
+/* [QL-CONTACT-FULL] end */
 
 
 /* =========================================================
@@ -1131,3 +1122,46 @@ a.ctile:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .need__say { margin: 30px auto 28px; max-width: 30ch; font-size: clamp(22px, 2.4vw, 32px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.25; }
 .need__say b { font-weight: 600; background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 /* [QL-NEED-PICKER] end */
+
+
+/* =========================================================
+   [QL-AI-SERVICE] start — AI solutions & automation service
+   ========================================================= */
+.feat[data-svc="ai"] { --c: #0d9488; --c2: #5eead4; --deep: #0f766e; --soft: #e6fbf8; --glow: rgba(13, 148, 136, .26); }
+.vis-ai { grid-template-columns: 1.35fr 1fr; align-items: stretch; }
+.chat { background: #fff; border: 1px solid var(--line); box-shadow: 0 20px 40px -24px rgba(28, 16, 74, .35); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
+.chat__head { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.chat__av { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #fff; background: linear-gradient(145deg, var(--c2), var(--c)); flex: none; }
+.chat__av svg { width: 16px; height: 16px; }
+.chat__head b { display: block; font-size: 13px; font-weight: 600; line-height: 1.2; }
+.chat__head small { display: block; font-size: 11px; color: var(--c); }
+.msg { max-width: 85%; padding: 8px 12px; border-radius: 14px; font-size: 12.5px; line-height: 1.4; }
+.msg--me { align-self: flex-end; background: var(--fg); color: #fff; border-bottom-right-radius: 4px; }
+.msg--ai { align-self: flex-start; background: var(--soft); color: var(--deep); border-bottom-left-radius: 4px; }
+.msg--typing { display: flex; gap: 4px; padding: 11px 12px; }
+.msg--typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); opacity: .5; }
+.feat.in .msg--typing i { animation: aiDot 1.2s ease-in-out infinite; }
+.feat.in .msg--typing i:nth-child(2) { animation-delay: .15s; }
+.feat.in .msg--typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes aiDot { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
+.chat__input { margin-top: auto; display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 6px 0 12px; border-radius: 999px; background: var(--surface, #f6f5fa); border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.chat__input em { font-style: normal; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font-size: 13px; }
+.feat.in .chat .msg { animation: pop .55s var(--ease-out) both; }
+.feat.in .chat .msg:nth-of-type(2) { animation-delay: .25s; }
+.feat.in .chat .msg:nth-of-type(3) { animation-delay: .5s; }
+.feat.in .chat .msg:nth-of-type(4) { animation-delay: .75s; }
+.feat.in .chat .msg:nth-of-type(5) { animation-delay: 1s; }
+.flow { background: #fff; border: 1px solid var(--line); box-shadow: 0 20px 40px -24px rgba(28, 16, 74, .35); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
+.flow__t { margin: 0 0 4px; font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .02em; }
+.flow__step { display: flex; align-items: center; gap: 10px; font-size: 13px; position: relative; }
+.flow__step i { width: 20px; height: 20px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--soft); box-shadow: inset 0 0 0 1.5px var(--c); }
+.flow__step.is-done i { background: var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 12px no-repeat; box-shadow: none; }
+.flow__step.is-run i::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.feat.in .flow__step.is-run i::after { animation: aiDot 1.2s ease-in-out infinite; }
+.feat.in .flow__step { animation: pop .55s var(--ease-out) both; }
+.feat.in .flow__step:nth-of-type(2) { animation-delay: .15s; }
+.feat.in .flow__step:nth-of-type(3) { animation-delay: .3s; }
+.feat.in .flow__step:nth-of-type(4) { animation-delay: .45s; }
+.feat.in .flow__step:nth-of-type(5) { animation-delay: .6s; }
+@media (max-width: 680px) { .vis-ai { grid-template-columns: 1fr; } }
+/* [QL-AI-SERVICE] end */

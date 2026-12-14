@@ -463,13 +463,6 @@ void main(){
       qcols.forEach(c => c.style.setProperty('--qy', (p * 2 * +c.dataset.speed).toFixed(1) + 'px'));
     }
 
-    /* contact: card widens to fill the screen, then narrows as it leaves */
-    {
-      const r = cta.getBoundingClientRect();
-      const grow = clamp((vh - r.top) / (vh * .85));
-      const shrink = clamp((r.bottom - vh * .3) / (vh * .7));
-      cta.style.setProperty('--e', easeInOut(Math.min(grow, shrink)).toFixed(4));
-    }
   };
 
   let queued = false;
